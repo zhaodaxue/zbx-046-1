@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Lamp, RefreshCw, Clock, Activity } from 'lucide-react';
+import { Lamp, RefreshCw, Clock, Activity, Wifi, AlertTriangle } from 'lucide-react';
 import { useDashboardStore } from '../store/dashboardStore';
 
 function formatClock(d: Date): string {
@@ -8,7 +8,7 @@ function formatClock(d: Date): string {
 }
 
 export function Header() {
-  const { lastUpdated, error, loadData, events } = useDashboardStore();
+  const { lastUpdated, error, loadData, events, autoRefreshEnabled } = useDashboardStore();
   const [now, setNow] = useState(new Date());
   const [refreshing, setRefreshing] = useState(false);
 
@@ -46,6 +46,16 @@ export function Header() {
             <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
             事件总数 <span className="font-mono text-lamp-400">{events.length}</span>
           </div>
+          <div
+            className={`chip border transition-all ${
+              autoRefreshEnabled
+                ? 'bg-teal-400/10 border-teal-400/30 text-teal-400'
+                : 'bg-white/[0.04] border-white/[0.08] text-white/35'
+            }`}
+          >
+            <Wifi className="w-3 h-3" />
+            {autoRefreshEnabled ? '自动刷新已开启' : '自动刷新已停止'}
+          </div>
         </div>
 
         <div className="flex items-center gap-2 text-sm font-mono text-white/70">
@@ -69,9 +79,13 @@ export function Header() {
           )}
         </button>
 
-        {error && (
-          <div className="chip bg-alert-500/15 border border-alert-500/40 text-alert-400">
-            {error}
+        {error && events.length > 0 && (
+          <div
+            className="flex items-center gap-1.5 chip bg-alert-500/15 border border-alert-500/40 text-alert-400"
+            title={error}
+          >
+            <AlertTriangle className="w-3 h-3" />
+            <span className="hidden sm:inline">刷新异常</span>
           </div>
         )}
       </div>

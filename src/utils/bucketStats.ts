@@ -14,12 +14,12 @@ export const BUCKET_DEFS: Record<
 > = {
   A: {
     label: '0–30 分钟',
-    min: 1,
+    min: 0,
     max: 30,
     color: '#4ECDC4',
     gradientFrom: 'from-teal-400/90',
     gradientTo: 'to-teal-500/60',
-    match: (m) => m > 0 && m <= 30,
+    match: (m) => m >= 0 && m <= 30,
   },
   B: {
     label: '31–60 分钟',

@@ -7,34 +7,48 @@ import { RoadCompareChart } from '../components/RoadCompareChart';
 import { useDashboardStore } from '../store/dashboardStore';
 
 export default function Home() {
-  const { loading, error, loadData, events } = useDashboardStore();
+  const { loading, error, loadData, events, enableAutoRefresh, disableAutoRefresh } =
+    useDashboardStore();
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+    enableAutoRefresh();
+    return () => disableAutoRefresh();
+  }, [loadData, enableAutoRefresh, disableAutoRefresh]);
+
+  const hasData = events.length > 0;
 
   return (
     <div className="relative min-h-screen flex flex-col">
       <Header />
 
       <main className="relative z-10 flex-1 px-6 lg:px-8 py-6">
-        {loading && events.length === 0 ? (
+        {loading && !hasData ? (
           <LoadingState />
-        ) : error && events.length === 0 ? (
+        ) : error && !hasData ? (
           <ErrorState error={error} onRetry={() => loadData()} />
         ) : (
-          <div className="space-y-6 max-w-[1800px] mx-auto">
-            <BucketCards />
-
-            <div className="grid grid-cols-1 xl:grid-cols-5 gap-6" style={{ minHeight: '560px' }}>
-              <div className="xl:col-span-2 xl:max-h-[calc(100vh-360px)]">
-                <UnrecoveredList />
+          <>
+            {error && hasData && (
+              <div className="max-w-[1800px] mx-auto mb-4 flex items-center gap-3 px-4 py-2.5 rounded-xl bg-alert-500/10 border border-alert-500/30 text-alert-400 text-xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-alert-400 animate-pulse" />
+                <span className="font-medium">后台刷新失败：{error}</span>
+                <span className="text-white/40">· 当前显示为旧数据，点击「刷新数据」可重试</span>
               </div>
-              <div className="xl:col-span-3 xl:max-h-[calc(100vh-360px)]">
-                <RoadCompareChart />
+            )}
+            <div className="space-y-6 max-w-[1800px] mx-auto">
+              <BucketCards />
+
+              <div className="grid grid-cols-1 xl:grid-cols-5 gap-6" style={{ minHeight: '560px' }}>
+                <div className="xl:col-span-2 xl:max-h-[calc(100vh-360px)]">
+                  <UnrecoveredList />
+                </div>
+                <div className="xl:col-span-3 xl:max-h-[calc(100vh-360px)]">
+                  <RoadCompareChart />
+                </div>
               </div>
             </div>
-          </div>
+          </>
         )}
       </main>
 

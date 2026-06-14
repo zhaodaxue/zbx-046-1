@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { BarChart3, MapPin, CheckCircle2, XCircle, X } from 'lucide-react';
+import type { StreetlightEvent } from '../types';
 import { useDashboardStore } from '../store/dashboardStore';
 import {
   buildRoadCompareData,
@@ -50,7 +51,7 @@ export function RoadCompareChart() {
       </div>
 
       {!selectedRoad ? (
-        <EmptyState roadNames={roadNames} onSelect={setSelectedRoad} totalEvents={events.length} />
+        <EmptyState roadNames={roadNames} onSelect={setSelectedRoad} events={events} />
       ) : (
         <div className="flex flex-col h-full overflow-hidden">
           <div className="px-5 py-3 border-b border-white/[0.05] flex items-center justify-between gap-3 flex-wrap">
@@ -190,19 +191,19 @@ export function RoadCompareChart() {
 interface EmptyStateProps {
   roadNames: string[];
   onSelect: (road: string) => void;
-  totalEvents: number;
+  events: StreetlightEvent[];
 }
 
-function EmptyState({ roadNames, onSelect, totalEvents }: EmptyStateProps) {
+function EmptyState({ roadNames, onSelect, events }: EmptyStateProps) {
   const roadCounts = useMemo(() => {
     return roadNames
       .map((name) => {
-        const count = totalEvents > 0 ? Math.floor(Math.random() * 10) + 1 : 0;
-        return { name, count };
+        const stat = getRoadEventCount(events, name);
+        return { name, count: stat.total };
       })
       .sort((a, b) => b.count - a.count)
-      .slice(0, 6);
-  }, [roadNames, totalEvents]);
+      .slice(0, 8);
+  }, [roadNames, events]);
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
