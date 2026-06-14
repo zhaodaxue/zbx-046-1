@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
-import { Clock3, Gauge, Timer, Flame } from 'lucide-react';
+import { Clock3, Gauge, Timer, Flame, X, Target } from 'lucide-react';
 import { useDashboardStore } from '../store/dashboardStore';
+import type { BucketKey } from '../types';
 import {
   computeBucketStats,
   getTotalRecovered,
   getAverageRepairMinutes,
   getMedianRepairMinutes,
   getTotalUnrecovered,
+  BUCKET_DEFS,
 } from '../utils/bucketStats';
 import { formatDuration } from '../utils/csvParser';
 
@@ -18,7 +20,8 @@ const ICONS = {
 } as const;
 
 export function BucketCards() {
-  const { events } = useDashboardStore();
+  const { events, focusedBucket, toggleFocusBucket, clearFocusBucket } =
+    useDashboardStore();
 
   const buckets = useMemo(() => computeBucketStats(events), [events]);
   const totalRecovered = useMemo(() => getTotalRecovered(events), [events]);
@@ -26,16 +29,69 @@ export function BucketCards() {
   const avgMin = useMemo(() => getAverageRepairMinutes(events), [events]);
   const medianMin = useMemo(() => getMedianRepairMinutes(events), [events]);
 
+  const focusedLabel = focusedBucket ? BUCKET_DEFS[focusedBucket].label : null;
+
   return (
     <section className="space-y-5">
+      {focusedBucket && (
+        <div className="flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-lamp-400/10 border border-lamp-400/30">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-lamp-400/20 border border-lamp-400/40">
+              <Target className="w-4 h-4 text-lamp-400" />
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-lamp-400">
+                区间聚焦已激活：{focusedLabel}
+              </div>
+              <div className="text-[11px] text-white/45 mt-0.5">
+                未恢复清单与右侧对比仅显示该区间内数据
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={clearFocusBucket}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.1] text-white/70 text-xs hover:bg-white/[0.08] hover:text-white hover:border-white/20 transition-all"
+          >
+            <X className="w-3.5 h-3.5" />
+            清除聚焦
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {buckets.map((bucket) => {
           const Icon = ICONS[bucket.bucketKey];
+          const isFocused = focusedBucket === bucket.bucketKey;
+          const isDimmed = focusedBucket != null && !isFocused;
           return (
-            <div
+            <button
+              type="button"
               key={bucket.bucketKey}
-              className="glass-card glass-card-hover group relative overflow-hidden p-5"
+              onClick={() => toggleFocusBucket(bucket.bucketKey as BucketKey)}
+              className={`glass-card glass-card-hover group relative overflow-hidden p-5 text-left transition-all duration-300 cursor-pointer ${
+                isFocused
+                  ? 'scale-[1.01] shadow-lg'
+                  : isDimmed
+                    ? 'opacity-50 saturate-50'
+                    : ''
+              }`}
+              style={
+                isFocused
+                  ? {
+                      boxShadow: `0 0 30px ${bucket.color}35, 0 0 0 2px ${bucket.color}80`,
+                    }
+                  : undefined
+              }
             >
+              {isFocused && (
+                <div
+                  className="absolute inset-0 rounded-2xl pointer-events-none"
+                  style={{
+                    boxShadow: `inset 0 0 0 2px ${bucket.color}70`,
+                    backgroundColor: `${bucket.color}08`,
+                  }}
+                />
+              )}
               <div
                 className="absolute -right-8 -top-8 w-28 h-28 rounded-full blur-2xl opacity-20 group-hover:opacity-40 transition-opacity"
                 style={{ backgroundColor: bucket.color }}
@@ -62,8 +118,16 @@ export function BucketCards() {
               </div>
 
               <div className="relative mt-4">
-                <div className="text-[11px] text-white/45 uppercase tracking-wider mb-1">
+                <div className="text-[11px] text-white/45 uppercase tracking-wider mb-1 flex items-center gap-1.5">
                   {bucket.bucketLabel}
+                  {isFocused && (
+                    <span
+                      className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-widest"
+                      style={{ backgroundColor: `${bucket.color}20`, color: bucket.color }}
+                    >
+                      聚焦中
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span
@@ -82,7 +146,7 @@ export function BucketCards() {
                   style={{ width: `${bucket.percentage}%` }}
                 />
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

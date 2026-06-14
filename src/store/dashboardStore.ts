@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import type { StreetlightEvent } from '../types';
+import type { StreetlightEvent, BucketKey } from '../types';
 import { loadCSVFromUrl } from '../utils/csvParser';
+import { hasAnyEventInBucketForRoad } from '../utils/bucketFilter';
 
 function recalculateElapsed(events: StreetlightEvent[], now: Date): StreetlightEvent[] {
   return events.map((ev) => {
@@ -18,12 +19,17 @@ interface DashboardState {
   error: string | null;
   lastUpdated: Date | null;
   selectedRoad: string | null;
+  focusedBucket: BucketKey | null;
+  focusAutoClearedRoadReason: string | null;
   autoRefreshEnabled: boolean;
   _elapsedTimerId: number | null;
   _fullRefreshTimerId: number | null;
   loadData: (url?: string, options?: { silent?: boolean }) => Promise<void>;
   refreshElapsedOnly: () => void;
   setSelectedRoad: (road: string | null) => void;
+  toggleFocusBucket: (bucket: BucketKey) => void;
+  clearFocusBucket: () => void;
+  clearFocusAutoClearedReason: () => void;
   enableAutoRefresh: () => void;
   disableAutoRefresh: () => void;
 }
@@ -34,6 +40,8 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   error: null,
   lastUpdated: null,
   selectedRoad: null,
+  focusedBucket: null,
+  focusAutoClearedRoadReason: null,
   autoRefreshEnabled: false,
   _elapsedTimerId: null,
   _fullRefreshTimerId: null,
@@ -67,6 +75,32 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   },
 
   setSelectedRoad: (road) => set({ selectedRoad: road }),
+
+  toggleFocusBucket: (bucket) => {
+    const state = get();
+    if (state.focusedBucket === bucket) {
+      set({ focusedBucket: null });
+      return;
+    }
+
+    if (
+      state.selectedRoad &&
+      !hasAnyEventInBucketForRoad(state.events, state.selectedRoad, bucket)
+    ) {
+      set({
+        focusedBucket: bucket,
+        selectedRoad: null,
+        focusAutoClearedRoadReason: `当前选中路段在「${bucket}」区间无事件，已自动清除路段选择`,
+      });
+      return;
+    }
+
+    set({ focusedBucket: bucket, focusAutoClearedRoadReason: null });
+  },
+
+  clearFocusBucket: () => set({ focusedBucket: null }),
+
+  clearFocusAutoClearedReason: () => set({ focusAutoClearedRoadReason: null }),
 
   enableAutoRefresh: () => {
     const state = get();

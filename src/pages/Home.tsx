@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Info } from 'lucide-react';
 import { Header } from '../components/Header';
 import { BucketCards } from '../components/BucketCards';
 import { UnrecoveredList } from '../components/UnrecoveredList';
@@ -7,14 +7,28 @@ import { RoadCompareChart } from '../components/RoadCompareChart';
 import { useDashboardStore } from '../store/dashboardStore';
 
 export default function Home() {
-  const { loading, error, loadData, events, enableAutoRefresh, disableAutoRefresh } =
-    useDashboardStore();
+  const {
+    loading,
+    error,
+    loadData,
+    events,
+    enableAutoRefresh,
+    disableAutoRefresh,
+    focusAutoClearedRoadReason,
+    clearFocusAutoClearedReason,
+  } = useDashboardStore();
 
   useEffect(() => {
     loadData();
     enableAutoRefresh();
     return () => disableAutoRefresh();
   }, [loadData, enableAutoRefresh, disableAutoRefresh]);
+
+  useEffect(() => {
+    if (!focusAutoClearedRoadReason) return;
+    const timer = setTimeout(() => clearFocusAutoClearedReason(), 3000);
+    return () => clearTimeout(timer);
+  }, [focusAutoClearedRoadReason, clearFocusAutoClearedReason]);
 
   const hasData = events.length > 0;
 
@@ -23,6 +37,10 @@ export default function Home() {
       <Header />
 
       <main className="relative z-10 flex-1 px-6 lg:px-8 py-6">
+        <FocusToast
+          visible={!!focusAutoClearedRoadReason}
+          message={focusAutoClearedRoadReason ?? ''}
+        />
         {loading && !hasData ? (
           <LoadingState />
         ) : error && !hasData ? (
@@ -92,6 +110,25 @@ function ErrorState({ error, onRetry }: ErrorStateProps) {
       >
         重新加载
       </button>
+    </div>
+  );
+}
+
+interface FocusToastProps {
+  visible: boolean;
+  message: string;
+}
+
+function FocusToast({ visible, message }: FocusToastProps) {
+  if (!visible) return null;
+  return (
+    <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-[slideDown_0.25s_ease-out]">
+      <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-night-800/95 border border-lamp-400/35 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-md">
+        <div className="flex items-center justify-center w-6 h-6 rounded-md bg-lamp-400/15 border border-lamp-400/30">
+          <Info className="w-3.5 h-3.5 text-lamp-400" />
+        </div>
+        <span className="text-xs font-medium text-white/85">{message}</span>
+      </div>
     </div>
   );
 }

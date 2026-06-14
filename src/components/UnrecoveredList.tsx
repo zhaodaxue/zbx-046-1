@@ -1,21 +1,25 @@
-import { useMemo } from 'react';
-import { AlertTriangle, MapPin, ChevronRight, Search } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AlertTriangle, MapPin, ChevronRight, Search, Filter } from 'lucide-react';
 import { useDashboardStore } from '../store/dashboardStore';
-import { getUnrecoveredEvents } from '../utils/bucketStats';
+import { filterUnrecoveredByBucket } from '../utils/bucketFilter';
+import { BUCKET_DEFS } from '../utils/bucketStats';
 import {
   severityLevelForMinutes,
   severityClass,
   getUniqueRoadNames,
 } from '../utils/chartLinkage';
 import { formatDateTime, formatDuration } from '../utils/csvParser';
-import { useState } from 'react';
 
 export function UnrecoveredList() {
-  const { events, selectedRoad, setSelectedRoad } = useDashboardStore();
+  const { events, selectedRoad, setSelectedRoad, focusedBucket } = useDashboardStore();
   const [filterRoad, setFilterRoad] = useState<string>('');
 
-  const unrecovered = useMemo(() => getUnrecoveredEvents(events), [events]);
+  const unrecovered = useMemo(
+    () => filterUnrecoveredByBucket(events, focusedBucket),
+    [events, focusedBucket]
+  );
   const roadNames = useMemo(() => getUniqueRoadNames(events), [events]);
+  const focusedLabel = focusedBucket ? BUCKET_DEFS[focusedBucket].label : null;
 
   const filtered = useMemo(() => {
     if (!filterRoad) return unrecovered;
@@ -46,7 +50,20 @@ export function UnrecoveredList() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {focusedBucket && (
+            <span
+              className="chip border"
+              style={{
+                backgroundColor: `${BUCKET_DEFS[focusedBucket].color}18`,
+                borderColor: `${BUCKET_DEFS[focusedBucket].color}40`,
+                color: BUCKET_DEFS[focusedBucket].color,
+              }}
+            >
+              <Filter className="w-3 h-3" />
+              {focusedLabel}
+            </span>
+          )}
           <span className="chip bg-alert-500/15 border border-alert-500/35 text-alert-400">
             <span className="w-1.5 h-1.5 rounded-full bg-alert-400 animate-pulse" />
             {unrecovered.length} 起待处理
@@ -78,7 +95,9 @@ export function UnrecoveredList() {
             <div className="w-14 h-14 rounded-full bg-white/[0.03] border border-white/[0.06] flex items-center justify-center mb-3">
               <AlertTriangle className="w-6 h-6 opacity-50" />
             </div>
-            <p className="text-sm">暂无未恢复故障</p>
+            <p className="text-sm">
+              {focusedBucket ? `「${focusedLabel}」区间内暂无未恢复故障` : '暂无未恢复故障'}
+            </p>
           </div>
         ) : (
           <ul className="divide-y divide-white/[0.04]">
